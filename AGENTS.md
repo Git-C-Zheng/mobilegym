@@ -325,3 +325,21 @@ Your reply to the user must include:
 - **Self-check verdict** — whether `build_nav_artifacts.mjs` passed; if there are WARN / ERROR, list specific IDs + file:line (the top 5–10 is enough) and explain how to fix them
 
 Do not just paste summary counts; ERROR / WARN must come with details.
+
+---
+
+## Cursor Cloud specific instructions
+
+Dependencies (Node deps, `bench_env` Python deps, Playwright Chromium) are installed by the startup update script; the notes below are durable run/test caveats, not install steps.
+
+### Services
+
+- **Simulator (frontend)** — the product under test. Run `npm run dev` (Vite on `:3000`, host `0.0.0.0`). Verify with `curl -sI http://localhost:3000 | head -1`. Build/preview/lint/test commands live in `package.json` and the root `README.md`.
+- **bench_env (Python harness)** — a client, not a daemon; it drives a *running* simulator via Playwright over `--env-url`. See `bench_env/README.md`. Python deps install to `~/.local` and `~/.local/bin` is **not on PATH**, so always invoke as modules: `python3 -m bench_env.run ...` and `python3 -m playwright ...`.
+
+### Non-obvious caveats
+
+- **Timezone-sensitive tests.** Three tests in `tests/notesReminderPickerModel.test.ts` assume the `Asia/Shanghai` (UTC+8) timezone and fail under the VM's default UTC by an 8-hour offset. Run the suite as `TZ=Asia/Shanghai npm test` for a clean result.
+- **Pre-existing test failure (not env-related).** `tests/appStringHooksOptimization.test.ts` → `useMapStrings` case fails even in isolation: the test mocks `../os/useAppStrings` while the hook imports via the `@/os/useAppStrings` alias, so the mock never applies. Unrelated to environment setup.
+- **Optional `mobilegym-data` dataset is absent.** It's a ~1.4 GB companion dataset served at `/cdn/`. Without it, `/cdn/*` requests 404 and the home-screen WMR widgets render an error ("渲染失败"). This is expected — all apps still work. Fetch it only if you need themed widget/media fidelity (download command in root `README.md` quick-start).
+- **Automated agent runs need an external model endpoint.** Non-human agents require an OpenAI-compatible endpoint via `--model-base-url` / `--model-api-key` (`$MODEL_BASE_URL` / `$MODEL_API_KEY`). Without one, use `--agent human` or `--list-online` to exercise the Playwright↔simulator integration.
